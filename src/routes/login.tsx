@@ -35,14 +35,16 @@ const demoRoles: { id: Role; icon: typeof Shield; blurb: string }[] = [
 ];
 
 function Login() {
-  const [email, setEmail] = useState("");
-  const [pw, setPw] = useState("");
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const navigate = useNavigate();
 
-  const submit = async (e: React.FormEvent) => {
+  const submit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    const data = new FormData(e.currentTarget);
+    const email = String(data.get("email") ?? "").trim();
+    const pw = String(data.get("password") ?? "");
+
     if (!/^\S+@\S+\.\S+$/.test(email)) {
       setErr("Enter a valid email address.");
       return;
@@ -55,12 +57,12 @@ function Login() {
     setBusy(true);
     try {
       if (isApiMode()) {
-        const role = await apiSignIn(email.trim(), pw);
+        const role = await apiSignIn(email, pw);
         toast.success("Welcome back");
         navigate({ to: roleHome[role] });
         return;
       }
-      const account = getState().accounts.find((a) => a.email === email.trim().toLowerCase());
+      const account = getState().accounts.find((a) => a.email === email.toLowerCase());
       if (!account || !(await verifyPassword(account, pw))) {
         setErr(
           "Email or password is incorrect. Accounts live in this browser — register first, or try a demo workspace below.",
@@ -86,10 +88,9 @@ function Login() {
           <Label htmlFor="email">Email</Label>
           <Input
             id="email"
+            name="email"
             type="email"
             autoComplete="email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
             placeholder="you@college.edu"
             aria-invalid={!!err}
           />
@@ -98,10 +99,9 @@ function Login() {
           <Label htmlFor="pw">Password</Label>
           <Input
             id="pw"
+            name="password"
             type="password"
             autoComplete="current-password"
-            value={pw}
-            onChange={(e) => setPw(e.target.value)}
             placeholder="••••••••"
             aria-invalid={!!err}
           />
