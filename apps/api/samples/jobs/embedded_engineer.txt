@@ -1,0 +1,5 @@
+Job: Embedded Systems Engineer (FICTIONAL sample for testing)
+Company: Zenith Robotics (Demo)
+Eligibility: B.Tech, graduation year 2026, minimum CGPA 6.5
+About the role: Write firmware in C and C++ for Arduino, ESP32 and Raspberry Pi based robots. Integrate sensors, MQTT messaging and IoT dashboards. Python scripting for testing.
+Required skills: C, C++, Embedded Systems, Arduino, IoT

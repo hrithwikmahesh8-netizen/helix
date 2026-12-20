@@ -1,0 +1,8 @@
+User-agent: *
+Allow: /
+Disallow: /student
+Disallow: /hr
+Disallow: /placement
+Disallow: /admin
+Disallow: /profile
+Disallow: /onboarding

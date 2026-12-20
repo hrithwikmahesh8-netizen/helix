@@ -1,0 +1,5 @@
+Job: Full Stack Developer (FICTIONAL sample for testing)
+Company: Nova Systems (Demo)
+Eligibility: B.Tech / MCA, graduation year 2026, minimum CGPA 7.0
+About the role: Build and maintain web applications using React on the frontend and Node.js with Express and MySQL on the backend. Design REST APIs, write unit tests, and work in an Agile team using Git.
+Required skills: React, Node.js, MySQL, REST API, Git

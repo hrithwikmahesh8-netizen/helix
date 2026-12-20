@@ -1,0 +1,49 @@
+{
+  "name": "helix-api",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "HTTP API foundation for the Helix placement portal.",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.test.json",
+    "start": "node dist/index.js",
+    "dev": "tsx watch src/index.ts",
+    "db:migrate": "tsx src/db/migrate.ts",
+    "db:init": "tsx src/db/init.ts",
+    "db:seed": "tsx src/db/seed.ts",
+    "db:reset": "tsx src/db/init.ts --drop && tsx src/db/seed.ts",
+    "test": "node --import tsx --test --test-concurrency=1 --test-force-exit \"tests/*.test.ts\""
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "bcryptjs": "^2.4.3",
+    "cookie-parser": "^1.4.7",
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.5",
+    "express": "^4.19.2",
+    "express-rate-limit": "^7.4.0",
+    "helmet": "^7.1.0",
+    "mammoth": "^1.8.0",
+    "multer": "^2.5.0",
+    "mysql2": "^3.11.0",
+    "pdf-parse": "1.1.1",
+    "pdf-to-png-converter": "^4.3.0",
+    "tesseract.js": "^7.0.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/bcryptjs": "^2.4.6",
+    "@types/cookie-parser": "^1.4.10",
+    "@types/cors": "^2.8.19",
+    "@types/express": "^4.17.21",
+    "@types/multer": "^2.0.0",
+    "@types/node": "^22.16.5",
+    "@types/supertest": "^7.2.1",
+    "supertest": "^7.0.0",
+    "tsx": "^4.23.16",
+    "typescript": "^5.8.3"
+  }
+}

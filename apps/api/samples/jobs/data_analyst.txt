@@ -1,0 +1,5 @@
+Job: Data Analyst (FICTIONAL sample for testing)
+Company: Orbit Analytics (Demo)
+Eligibility: B.Tech / MCA / B.Sc, graduation year 2025 or 2026, minimum CGPA 7.0
+About the role: Analyse business data with SQL and Python (Pandas), build dashboards in Power BI or Tableau, and present insights to stakeholders. Strong Excel skills are valued.
+Required skills: SQL, Python, Power BI, Excel, Data Visualization
