@@ -5,7 +5,6 @@ import rateLimit from "express-rate-limit";
 import cookieParser from "cookie-parser";
 import { config } from "./config/index.js";
 import { pool, one } from "./db/pool.js";
-import { openapiSpec } from "./openapi.js";
 import { notFound, errorHandler } from "./middleware/errors.js";
 import { requestId } from "./middleware/requestId.js";
 import { requestLogger } from "./middleware/requestLogger.js";
@@ -59,7 +58,6 @@ export function createApp() {
   app.post("/api/resumes", mk(60 * 60 * 1000, 30));
   app.use("/api", mk(60 * 1000, 300));
 
-  app.get("/api/openapi.json", (_req, res) => res.json(openapiSpec));
   app.get("/api/health", async (_req, res) => {
     try {
       await pool.query("SELECT 1");
