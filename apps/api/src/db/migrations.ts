@@ -21,7 +21,7 @@ export async function runMigrations() {
       LOCK_NAME,
       LOCK_TIMEOUT_SECONDS,
     ])) as any;
-    const got = lockRows?.[0]?.got;
+    const got = Number(lockRows?.[0]?.got);
     if (got !== 1) {
       throw new Error(
         `Could not acquire migration lock "${LOCK_NAME}" (GET_LOCK returned ${got}). Another instance may be migrating.`,
@@ -48,7 +48,11 @@ export async function runMigrations() {
       }
       return pending;
     } finally {
-      await connection.query("SELECT RELEASE_LOCK(?)", [LOCK_NAME]);
+      try {
+        await connection.query("SELECT RELEASE_LOCK(?)", [LOCK_NAME]);
+      } catch {
+        // Best-effort release; connection end also releases the lock.
+      }
     }
   } finally {
     await connection.end();
