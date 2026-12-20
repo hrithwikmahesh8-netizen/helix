@@ -23,6 +23,7 @@ The API starts on `http://127.0.0.1:4000`. Health check: `GET /api/health`.
 - Ordered migrations: `../../database/migrations`
 - `npm run db:init` creates the database, applies the baseline schema, then applies pending migrations.
 - `npm run db:migrate` applies pending migrations to an existing database.
+- On startup the API runs any pending migrations automatically before serving traffic, so a deploy does not need a manual `db:migrate`. A migration failure stops startup (fail-fast). In multi-instance deploys, run migrations from a single job instead to avoid concurrent DDL.
 - `npm run db:reset` drops and recreates the configured database. Do not run it against production.
 - The test suite drops and recreates `DB_NAME_TEST` (default `helix_api_test`). It never uses `DB_NAME`.
 

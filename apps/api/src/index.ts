@@ -1,19 +1,41 @@
 import { config } from "./config/index.js";
 import { createApp } from "./app.js";
 import { pool } from "./db/pool.js";
+import { runMigrations } from "./db/migrations.js";
+import { logger } from "./utils/logger.js";
 
 const app = createApp();
-pool
-  .query("SELECT 1")
-  .then(() => {
-    app.listen(config.port, () =>
-      console.log(`API running on http://localhost:${config.port}  (db: ${config.db.database})`),
-    );
-  })
-  .catch((e) => {
-    console.error("\nCannot connect to MySQL:", e.code || "", e.message);
-    console.error(
-      "Check DB_HOST / DB_USER / DB_PASSWORD in server/.env, that MySQL is running, and that you ran: npm run db:init\n",
-    );
+
+async function start() {
+  try {
+    const applied = await runMigrations();
+    if (applied.length === 0) {
+      logger.info("migrations_up_to_date", { database: config.db.database });
+    } else {
+      logger.info("migrations_applied", {
+        database: config.db.database,
+        count: applied.length,
+        names: applied,
+      });
+    }
+  } catch (e: any) {
+    logger.error("migration_failed", { code: e?.code, message: e?.message });
     process.exit(1);
-  });
+  }
+
+  try {
+    await pool.query("SELECT 1");
+  } catch (e: any) {
+    logger.error("db_connection_failed", { code: e?.code, message: e?.message });
+    process.exit(1);
+  }
+
+  app.listen(config.port, () =>
+    logger.info("api_started", { port: config.port, database: config.db.database }),
+  );
+}
+
+start().catch((e) => {
+  logger.error("startup_failed", { message: e?.message });
+  process.exit(1);
+});
