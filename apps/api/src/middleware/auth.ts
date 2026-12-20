@@ -15,21 +15,31 @@ export interface AuthUser {
 
 // Wait until an unread request body is fully drained before sending an error.
 // This lets rejected multipart uploads receive a 401/403 response instead of a connection reset.
-function drainRequest(req: Request): Promise<void> {
-  if (req.complete || req.readableEnded) return Promise.resolve();
+export function drainRequest(req: Request): Promise<void> {
+  if (req.readableEnded || req.complete) return Promise.resolve();
   return new Promise((resolve) => {
-    const done = () => {
-      req.off("end", done);
-      req.off("close", done);
-      req.off("error", done);
-      req.off("aborted", done);
+    let settled = false;
+    let timer: NodeJS.Timeout | undefined;
+    const finish = () => {
+      if (settled) return;
+      settled = true;
+      if (timer) clearTimeout(timer);
+      req.off("end", finish);
+      req.off("close", finish);
+      req.off("error", finish);
+      req.off("aborted", finish);
       resolve();
     };
-    req.once("end", done);
-    req.once("close", done);
-    req.once("error", done);
-    req.once("aborted", done);
-    req.resume();
+    timer = setTimeout(finish, 10000);
+    req.once("end", finish);
+    req.once("close", finish);
+    req.once("error", finish);
+    req.once("aborted", finish);
+    try {
+      req.resume();
+    } catch {
+      finish();
+    }
   });
 }
 

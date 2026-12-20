@@ -2,15 +2,28 @@ import type { ErrorRequestHandler, RequestHandler } from "express";
 import { ZodError } from "zod";
 import multer from "multer";
 import { config } from "../config/index.js";
+import { drainRequest } from "./auth.js";
 import { logger } from "../utils/logger.js";
 import { recordError } from "../services/errorTracking.js";
 
-export const notFound: RequestHandler = (_req, res) => {
+export const notFound: RequestHandler = async (req, res) => {
+  try {
+    await drainRequest(req);
+  } catch {
+    // ignore
+  }
   res.status(404).json({ success: false, error: "Route not found" });
 };
 
 // Safe error responses: never leak stack traces, SQL or secrets.
 export const errorHandler: ErrorRequestHandler = async (err: any, req, res, _next) => {
+  // Fully consume any unread request body (e.g. rejected multipart uploads)
+  // before responding, so clients receive the error status instead of ECONNRESET.
+  try {
+    await drainRequest(req);
+  } catch {
+    // ignore
+  }
   if (err instanceof ZodError) {
     res.status(400).json({
       success: false,
