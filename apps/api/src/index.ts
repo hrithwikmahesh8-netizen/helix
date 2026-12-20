@@ -2,6 +2,7 @@ import { config } from "./config/index.js";
 import { createApp } from "./app.js";
 import { pool } from "./db/pool.js";
 import { runMigrations } from "./db/migrations.js";
+import { cleanupOldErrorLogs } from "./services/errorTracking.js";
 import { logger } from "./utils/logger.js";
 
 const app = createApp();
@@ -29,6 +30,11 @@ async function start() {
     logger.error("db_connection_failed", { code: e?.code, message: e?.message });
     process.exit(1);
   }
+
+  // Best-effort cleanup of stale error logs on startup, then daily.
+  void cleanupOldErrorLogs();
+  const cleanupTimer = setInterval(() => void cleanupOldErrorLogs(), 24 * 60 * 60 * 1000);
+  cleanupTimer.unref();
 
   app.listen(config.port, () =>
     logger.info("api_started", { port: config.port, database: config.db.database }),

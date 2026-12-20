@@ -2,6 +2,24 @@ import { query } from "../db/pool.js";
 import { clientIp } from "../utils/helpers.js";
 import { logger } from "../utils/logger.js";
 
+export async function cleanupOldErrorLogs(
+  days: number = Number(process.env.ERROR_LOG_RETENTION_DAYS || 30),
+  q: any = query,
+) {
+  try {
+    const d = Number.isFinite(days) && days > 0 ? days : 30;
+    const r = await q(
+      "DELETE FROM error_logs WHERE created_at < DATE_SUB(NOW(), INTERVAL ? DAY)",
+      [d],
+    );
+    logger.info("error_log_cleanup", { deleted: r?.affectedRows ?? 0, retentionDays: d });
+    return r?.affectedRows ?? 0;
+  } catch (e: any) {
+    logger.error("error_log_cleanup_failed", { code: e?.code, message: e?.message });
+    return 0;
+  }
+}
+
 export async function recordError(
   req: any,
   payload: {
