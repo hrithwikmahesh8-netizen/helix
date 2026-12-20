@@ -1,10 +1,22 @@
 import { Router } from "express";
+import rateLimit from "express-rate-limit";
 import { z, validate } from "../middleware/validate.js";
 import { asyncH, ok, HttpError } from "../utils/helpers.js";
 import { recordError } from "../services/errorTracking.js";
 import { logger } from "../utils/logger.js";
+import { config } from "../config/index.js";
 
 const router = Router();
+
+const clientErrorLimit = rateLimit({
+  windowMs: 60 * 1000,
+  max: config.isTest ? 10000 : 30,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { success: false, error: "Too many requests, please try again later" },
+});
+
+router.use(clientErrorLimit);
 
 const clientErrorSchema = z.object({
   message: z.string().trim().min(1).max(2000),
