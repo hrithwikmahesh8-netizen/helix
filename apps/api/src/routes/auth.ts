@@ -5,6 +5,7 @@ import { authenticate, createSession, destroySession } from "../middleware/auth.
 import { withTx, one, query } from "../db/pool.js";
 import { asyncH, ok, HttpError } from "../utils/helpers.js";
 import { audit } from "../services/audit.js";
+import { idempotency } from "../middleware/idempotency.js";
 import { logger } from "../utils/logger.js";
 import { notify } from "../services/notify.js";
 import { sendEmail } from "../services/email.js";
@@ -56,6 +57,7 @@ const DUMMY_HASH = bcrypt.hashSync("not-a-real-password", 10);
 
 router.post(
   "/register",
+  idempotency(),
   validate(registerSchema),
   asyncH(async (req, res) => {
     const b = req.body;
@@ -142,10 +144,25 @@ router.post(
   asyncH(async (req, res) => {
     const { email, password: pw } = req.body;
     const user = await one("SELECT * FROM users WHERE email = ?", [email]);
+    if (user && user.locked_until && new Date(user.locked_until) > new Date()) {
+      await audit({ user, ip: req.ip }, "user.login_failed", "user", user.id, "account_locked");
+      throw new HttpError(429, "Account temporarily locked. Try again later.");
+    }
     const valid = await bcrypt.compare(pw, user ? user.password_hash : DUMMY_HASH);
     if (!user || !valid) {
+      if (user) {
+        const next = (user.failed_login_count || 0) + 1;
+        const lock = next >= 5 ? "DATE_ADD(NOW(), INTERVAL 15 MINUTE)" : "NULL";
+        await query(
+          `UPDATE users SET failed_login_count = ?, locked_until = ${lock} WHERE id = ?`,
+          [next, user.id],
+        );
+      }
       await audit({ user: user ? { id: user.id } : null, ip: req.ip }, "user.login_failed", "user", user?.id ?? null, "invalid_credentials");
       throw new HttpError(401, "Invalid email or password");
+    }
+    if (user.failed_login_count) {
+      await query("UPDATE users SET failed_login_count = 0, locked_until = NULL WHERE id = ?", [user.id]);
     }
     if (user.status === "pending") {
       await audit({ user, ip: req.ip }, "user.login_failed", "user", user.id, "pending_approval");

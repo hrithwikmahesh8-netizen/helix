@@ -27,6 +27,12 @@ The API starts on `http://127.0.0.1:4000`. Health check: `GET /api/health`.
 - `npm run db:reset` drops and recreates the configured database. Do not run it against production.
 - The test suite drops and recreates `DB_NAME_TEST` (default `helix_api_test`). It never uses `DB_NAME`.
 
+## Backups
+
+- Run `mysqldump -u helix_user -p helix_api > backup.sql` for a manual dump.
+- Restore with `mysql -u helix_user -p helix_api < backup.sql`.
+- Schedule nightly dumps via cron or your host's backup tool. Do not commit dumps to git.
+
 ## Build and test
 
 ```bash

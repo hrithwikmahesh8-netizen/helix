@@ -4,6 +4,8 @@ import helmet from "helmet";
 import rateLimit from "express-rate-limit";
 import cookieParser from "cookie-parser";
 import { config } from "./config/index.js";
+import { pool, one } from "./db/pool.js";
+import { openapiSpec } from "./openapi.js";
 import { notFound, errorHandler } from "./middleware/errors.js";
 import { requestId } from "./middleware/requestId.js";
 import { requestLogger } from "./middleware/requestLogger.js";
@@ -57,9 +59,16 @@ export function createApp() {
   app.post("/api/resumes", mk(60 * 60 * 1000, 30));
   app.use("/api", mk(60 * 1000, 300));
 
-  app.get("/api/health", (_req, res) =>
-    res.json({ success: true, data: { status: "ok", time: new Date().toISOString() } }),
-  );
+  app.get("/api/openapi.json", (_req, res) => res.json(openapiSpec));
+  app.get("/api/health", async (_req, res) => {
+    try {
+      await pool.query("SELECT 1");
+      const m = await one("SELECT COUNT(*) AS n FROM schema_migrations");
+      res.json({ success: true, data: { status: "ok", time: new Date().toISOString(), db: "ok", migrations: m?.n ?? 0 } });
+    } catch (e: any) {
+      res.status(503).json({ success: false, error: "unhealthy", data: { status: "down", message: e?.message } });
+    }
+  });
   app.use("/api/auth", authRoutes);
   app.use("/api/students", studentRoutes);
   app.use("/api/resumes", resumeRoutes);

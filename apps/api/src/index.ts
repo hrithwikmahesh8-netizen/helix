@@ -2,7 +2,7 @@ import { config } from "./config/index.js";
 import { createApp } from "./app.js";
 import { pool } from "./db/pool.js";
 import { runMigrations } from "./db/migrations.js";
-import { cleanupOldErrorLogs } from "./services/errorTracking.js";
+import { cleanupOldData } from "./services/cleanup.js";
 import { logger } from "./utils/logger.js";
 
 const app = createApp();
@@ -31,14 +31,32 @@ async function start() {
     process.exit(1);
   }
 
-  // Best-effort cleanup of stale error logs on startup, then daily.
-  void cleanupOldErrorLogs();
-  const cleanupTimer = setInterval(() => void cleanupOldErrorLogs(), 24 * 60 * 60 * 1000);
+  // Best-effort cleanup of stale data on startup, then daily.
+  void cleanupOldData();
+  const cleanupTimer = setInterval(() => void cleanupOldData(), 24 * 60 * 60 * 1000);
   cleanupTimer.unref();
 
-  app.listen(config.port, () =>
+  const server = app.listen(config.port, () =>
     logger.info("api_started", { port: config.port, database: config.db.database }),
   );
+
+  const shutdown = (signal: string) => {
+    logger.info("shutdown_started", { signal });
+    clearInterval(cleanupTimer);
+    server.close(async () => {
+      try {
+        await pool.end();
+      } catch (e: any) {
+        logger.error("pool_close_failed", { message: e?.message });
+      }
+      logger.info("shutdown_complete", {});
+      process.exit(0);
+    });
+    // Force exit if graceful close hangs.
+    setTimeout(() => process.exit(1), 10000).unref();
+  };
+  process.on("SIGTERM", () => shutdown("SIGTERM"));
+  process.on("SIGINT", () => shutdown("SIGINT"));
 }
 
 start().catch((e) => {

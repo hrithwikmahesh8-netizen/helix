@@ -3,6 +3,7 @@ import { z, validate, idParam, optStr, dateTimeStr } from "../middleware/validat
 import { authenticate, requireRole, requireApprovedCompany } from "../middleware/auth.js";
 import { query, one, withTx } from "../db/pool.js";
 import { asyncH, ok, HttpError, toJson, parseJson } from "../utils/helpers.js";
+import { idempotency } from "../middleware/idempotency.js";
 import { loadStudentContext } from "../services/studentContext.js";
 import { getJob, corpusTexts, matchForJob } from "../services/jobService.js";
 import { notify } from "../services/notify.js";
@@ -32,6 +33,7 @@ export const TRANSITIONS = {
 router.post(
   "/",
   requireRole("student"),
+  idempotency(),
   validate(
     z.object({
       jobId: z.coerce.number().int().positive(),

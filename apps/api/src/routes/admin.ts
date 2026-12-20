@@ -6,6 +6,7 @@ import { query, one, withTx } from "../db/pool.js";
 import { asyncH, ok, HttpError, pageParams, escapeLike } from "../utils/helpers.js";
 import { notify } from "../services/notify.js";
 import { audit } from "../services/audit.js";
+import { isFeatureEnabled, setFeatureFlag, listFeatureFlags } from "../services/featureFlags.js";
 
 const router = Router();
 router.use(authenticate, requireRole("admin")); // every admin endpoint requires an authenticated, active admin
@@ -223,6 +224,46 @@ router.get(
     );
     const usersByRole = await query("SELECT role, COUNT(*) AS n FROM users GROUP BY role");
     ok(res, { counts, signups, applicationsByStatus: appsByStatus, usersByRole });
+  }),
+);
+
+router.get(
+  "/placement-outcomes",
+  asyncH(async (_req, res) => {
+    const byCompany = await query(
+      `SELECT c.name AS company, COUNT(*) AS offers
+       FROM applications a JOIN jobs j ON j.id=a.job_id JOIN companies c ON c.id=j.company_id
+       WHERE a.status='Selected' GROUP BY c.id ORDER BY offers DESC LIMIT 20`,
+    );
+    const byDepartment = await query(
+      `SELECT sp.department, COUNT(*) AS total, SUM(CASE WHEN a.status='Selected' THEN 1 ELSE 0 END) AS offers
+       FROM applications a JOIN student_profiles sp ON sp.user_id=a.student_id
+       GROUP BY sp.department ORDER BY total DESC`,
+    );
+    const totals = await one(
+      `SELECT COUNT(*) AS total, SUM(CASE WHEN status='Selected' THEN 1 ELSE 0 END) AS offers,
+              SUM(CASE WHEN status='Rejected' THEN 1 ELSE 0 END) AS rejected FROM applications`,
+    );
+    ok(res, { byCompany, byDepartment, totals });
+  }),
+);
+
+router.get(
+  "/feature-flags",
+  asyncH(async (_req, res) => {
+    const rows = await listFeatureFlags();
+    ok(res, { flags: rows });
+  }),
+);
+
+router.put(
+  "/feature-flags/:name",
+  asyncH(async (req, res) => {
+    const name = String(req.params.name).slice(0, 80);
+    const enabled = !!req.body?.enabled;
+    await setFeatureFlag(name, enabled, req.body?.description);
+    await audit(req, "admin.feature_flag_toggle", "feature_flag", null, `${name}=${enabled}`);
+    ok(res, { name, enabled });
   }),
 );
 

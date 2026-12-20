@@ -11,6 +11,8 @@ CREATE TABLE IF NOT EXISTS users (
   role          ENUM('student','hr','placement','admin') NOT NULL,
   status        ENUM('active','pending','rejected','suspended','inactive') NOT NULL DEFAULT 'active',
   last_login_at DATETIME NULL,
+  failed_login_count INT NOT NULL DEFAULT 0,
+  locked_until TIMESTAMP NULL DEFAULT NULL,
   created_at    TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   updated_at    TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   UNIQUE KEY uq_users_email (email),
@@ -309,6 +311,28 @@ CREATE TABLE IF NOT EXISTS audit_logs (
   KEY idx_audit_created (created_at),
   KEY idx_audit_user (user_id),
   CONSTRAINT fk_audit_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS idempotency_keys (
+  id             INT AUTO_INCREMENT PRIMARY KEY,
+  `key`          VARCHAR(128) NOT NULL,
+  user_id        INT          NULL,
+  path           VARCHAR(255) NOT NULL,
+  method         VARCHAR(10)  NOT NULL,
+  status_code    INT          NOT NULL,
+  response_body  MEDIUMTEXT   NULL,
+  created_at     TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  expires_at     TIMESTAMP    NOT NULL,
+  UNIQUE KEY uq_idempotency (user_id, `key`, method, path),
+  KEY idx_idempotency_expires (expires_at),
+  CONSTRAINT fk_idempotency_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS feature_flags (
+  name       VARCHAR(80) PRIMARY KEY,
+  enabled    TINYINT(1) NOT NULL DEFAULT 0,
+  description VARCHAR(255) NULL,
+  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 CREATE TABLE IF NOT EXISTS role_permissions (
