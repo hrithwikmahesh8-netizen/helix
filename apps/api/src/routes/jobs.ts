@@ -33,6 +33,7 @@ import {
   matchForJob,
 } from "../services/jobService.js";
 import { audit } from "../services/audit.js";
+import { notifyMany } from "../services/notify.js";
 
 const router = Router();
 router.use(authenticate);
@@ -270,6 +271,15 @@ router.post(
         ],
       );
       await saveJobSkills(q, r.insertId, b.title, b.description, canonicalList(b.requiredSkills));
+      const studs = await q("SELECT id FROM users WHERE role='student' AND status='active'");
+      await notifyMany(
+        studs.map((s) => s.id),
+        "New vacancy",
+        `${b.title} at ${req.company?.name ?? "A company"}`,
+        "match",
+        "/student/jobs",
+        q,
+      );
       return r.insertId;
     });
     await audit(req, "job.create", "job", id, b.title);

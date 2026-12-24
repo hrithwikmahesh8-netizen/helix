@@ -239,6 +239,15 @@ router.post(
         "/student/events",
         q,
       );
+      await q(
+        "INSERT INTO announcements (title, body, audience, created_by) VALUES (?,?,?,?)",
+        [
+          `Drive announced: ${b.title}`,
+          `${b.venue ?? "TBA"} · ${new Date(b.date).toDateString()}`,
+          "all",
+          req.user.id,
+        ],
+      );
       return r.insertId;
     });
     await audit(req, "drive.create", "drive", id, b.title);
@@ -470,6 +479,24 @@ router.post(
           "INSERT IGNORE INTO job_fair_companies (fair_id, company_id) SELECT ?, id FROM companies WHERE id = ? AND verification_status = ?",
           [r.insertId, cid, "approved"],
         );
+      const studs = await q("SELECT id FROM users WHERE role='student' AND status='active'");
+      await notifyMany(
+        studs.map((s) => s.id),
+        "New job fair",
+        `${b.title} on ${new Date(b.date).toDateString()} at ${b.venue}`,
+        "drive",
+        "/student/events",
+        q,
+      );
+      await q(
+        "INSERT INTO announcements (title, body, audience, created_by) VALUES (?,?,?,?)",
+        [
+          `Job Fair announced: ${b.title}`,
+          `${b.venue} · ${new Date(b.date).toDateString()}`,
+          "all",
+          req.user.id,
+        ],
+      );
       return r.insertId;
     });
     await audit(req, "fair.create", "job_fair", id, b.title);

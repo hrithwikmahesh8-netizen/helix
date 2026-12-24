@@ -16,7 +16,6 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
-import { isApiMode } from "@/lib/data-mode";
 import { actions, useMyApplications, useStore } from "@/lib/store";
 import { toast } from "sonner";
 
@@ -35,7 +34,6 @@ export const Route = createFileRoute("/student/applications")({
 function Applications() {
   const apps = useMyApplications();
   const jobs = useStore((s) => s.jobs);
-  const apiMode = isApiMode();
   const [tab, setTab] = useState("all");
   const list = useMemo(
     () =>
@@ -120,7 +118,7 @@ function Applications() {
                     )}
                   </div>
                   <StatusPill status={a.status} />
-                  {!apiMode && !["Rejected", "Offer"].includes(a.status) && (
+                  {!["Rejected", "Offer"].includes(a.status) && (
                     <AlertDialog>
                       <AlertDialogTrigger asChild>
                         <Button variant="ghost" size="sm">

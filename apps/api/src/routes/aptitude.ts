@@ -4,6 +4,7 @@ import { authenticate, requireRole } from "../middleware/auth.js";
 import { query, one, withTx } from "../db/pool.js";
 import { asyncH, ok, HttpError, toJson, parseJson } from "../utils/helpers.js";
 import { audit } from "../services/audit.js";
+import { notifyMany } from "../services/notify.js";
 
 const router = Router();
 router.use(authenticate);
@@ -71,7 +72,7 @@ router.post(
   validate(testSchema),
   asyncH(async (req, res) => {
     const b = req.body;
-    const c = await one("SELECT id, verification_status FROM companies WHERE hr_user_id = ?", [req.user.id]);
+    const c = await one("SELECT id, name, verification_status FROM companies WHERE hr_user_id = ?", [req.user.id]);
     if (!c || c.verification_status !== "approved")
       throw new HttpError(403, "Your company must be approved before creating tests");
     if (b.jobId) {
@@ -94,6 +95,14 @@ router.post(
       return r.insertId;
     });
     await audit(req, "aptitude.create", "aptitude_test", id, b.title);
+    const studs = await query("SELECT id FROM users WHERE role='student' AND status='active'");
+    await notifyMany(
+      studs.map((s) => s.id),
+      "New aptitude test",
+      `${c.name}: ${b.title}`,
+      "aptitude",
+      "/student/tests",
+    );
     const row = await one("SELECT * FROM aptitude_tests WHERE id = ?", [id]);
     ok(res, { test: shapeTest(row, req.user.role) }, 201);
   }),
