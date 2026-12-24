@@ -80,6 +80,7 @@ jobs:
       DB_USER: root
       DB_PASSWORD: root
       DB_NAME: helix_api
+      SEED_DEMO_PASSWORD: Demo@12345
       VITE_DATA_MODE: api
       VITE_API_URL: http://127.0.0.1:4000/api
     steps:
@@ -97,9 +98,8 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - name: Prepare database
         working-directory: apps/api
-        run: |
-          npm run db:init
-          npm run db:seed
+        run: npm run db:seed
+      # Two runs: each starts a fresh API server, so the login rate limit (20 per 15 min) never fills.
       - name: Run cross-role E2E
         run: npx playwright test e2e/cross-role*.spec.ts
       - name: Run API store-action E2E
