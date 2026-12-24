@@ -236,12 +236,15 @@ export async function apiRegister(payload: Record<string, unknown>) {
 }
 
 function apiMutate(task: () => Promise<unknown>) {
+  // Capture the state before the caller's optimistic update. On failure we
+  // restore this snapshot so a dead server cannot leave stale state and the
+  // session is never cleared by a failed refresh.
+  const prev = state;
   void task()
     .then(() => refreshFromApi())
     .catch((e) => {
       toast.error(errorMessage(e));
-      // Re-sync from the server so any optimistic local state is reverted.
-      void refreshFromApi();
+      set(prev);
     });
 }
 
@@ -1020,7 +1023,6 @@ export const actions = {
           }
         }
         toast.error(errorMessage(e));
-        void refreshFromApi();
         return null;
       }
     }
@@ -1293,10 +1295,7 @@ export const actions = {
           toast.success(`Account created. Temporary password: ${password}`);
           return refreshFromApi();
         })
-        .catch((e) => {
-          toast.error(errorMessage(e));
-          void refreshFromApi();
-        });
+        .catch((e) => toast.error(errorMessage(e)));
       return;
     }
     set((s) => ({
