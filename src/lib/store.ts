@@ -238,7 +238,11 @@ export async function apiRegister(payload: Record<string, unknown>) {
 function apiMutate(task: () => Promise<unknown>) {
   void task()
     .then(() => refreshFromApi())
-    .catch((e) => toast.error(errorMessage(e)));
+    .catch((e) => {
+      toast.error(errorMessage(e));
+      // Re-sync from the server so any optimistic local state is reverted.
+      void refreshFromApi();
+    });
 }
 
 function scheduleProfileSave() {
@@ -509,6 +513,9 @@ export const actions = {
   // ── student ── POST /api/applications
   apply: (jobId: string, note: string, jobTitle: string) => {
     if (isApiMode()) {
+      if (getState().applications.some((a) => a.jobId === jobId)) return;
+      const job = getState().jobs.find((j) => j.id === jobId);
+      if (!job || job.status !== "open") return;
       apiMutate(() =>
         api.applications.apply({
           jobId: Number(jobId),
@@ -565,7 +572,14 @@ export const actions = {
   },
   withdraw: (id: string) => {
     if (isApiMode()) {
+      const app = getState().applications.find((a) => a.id === id);
+      if (!app) return;
+      const key = getState().accountKey ?? "demo:student";
       apiMutate(() => api.applications.withdraw(Number(id)));
+      set((s) => ({
+        applications: s.applications.filter((a) => a.id !== id),
+        candidates: s.candidates.filter((c) => !(c.studentKey === key && c.jobId === app.jobId)),
+      }));
       return;
     }
     set((s) => {
@@ -637,6 +651,9 @@ export const actions = {
   markRead: (id: string) => {
     if (isApiMode()) {
       apiMutate(() => api.notifications.read(Number(id)));
+      set((s) => ({
+        notifications: s.notifications.map((n) => (n.id === id ? { ...n, read: true } : n)),
+      }));
       return;
     }
     set((s) => ({
@@ -646,6 +663,11 @@ export const actions = {
   markAllRead: (ids?: string[]) => {
     if (isApiMode()) {
       apiMutate(() => api.notifications.readAll());
+      set((s) => ({
+        notifications: s.notifications.map((n) =>
+          !ids || ids.includes(n.id) ? { ...n, read: true } : n,
+        ),
+      }));
       return;
     }
     set((s) => ({
@@ -668,7 +690,12 @@ export const actions = {
     if (isApiMode()) {
       const mapped = mapFrontStatus(status);
       if (!mapped) return;
+      const c = getState().candidates.find((x) => x.id === id);
+      if (c && !STATUS_FLOW[c.status].includes(status)) return;
       apiMutate(() => api.applications.setStatus(Number(id), mapped));
+      set((s) => ({
+        candidates: s.candidates.map((x) => (x.id === id ? { ...x, status } : x)),
+      }));
       return;
     }
     set((s) => {
@@ -708,6 +735,19 @@ export const actions = {
           ...(location ? { location } : {}),
         }),
       );
+      set((s) => ({
+        candidates: s.candidates.map((x) =>
+          x.id === id
+            ? {
+                ...x,
+                status: "Interview",
+                interviewAt: when,
+                interviewMode: mode,
+                interviewLocation: location,
+              }
+            : x,
+        ),
+      }));
       return;
     }
     set((s) => {
@@ -746,6 +786,16 @@ export const actions = {
   cancelInterview: (id: string) => {
     if (isApiMode()) {
       apiMutate(() => api.applications.setStatus(Number(id), "Shortlisted"));
+      set((s) => ({
+        candidates: s.candidates.map((x) => {
+          if (x.id !== id) return x;
+          const { interviewAt: _a, interviewMode: _m, interviewLocation: _l, ...rest } = x;
+          void _a;
+          void _m;
+          void _l;
+          return { ...rest, status: "Shortlisted" as const };
+        }),
+      }));
       return;
     }
     set((s) => ({
@@ -763,6 +813,13 @@ export const actions = {
     if (isApiMode()) {
       if (!job.deadline) {
         toast.error("Set an application deadline before posting.");
+        return;
+      }
+      const company = getState().company;
+      const status =
+        getState().companies.find((c) => c.name === company.name)?.status ?? company.status;
+      if (status !== "Approved") {
+        toast.error("Your company must be approved before posting.");
         return;
       }
       apiMutate(() =>
@@ -822,6 +879,7 @@ export const actions = {
           deadline: merged.deadline,
         }),
       );
+      set((s) => ({ jobs: s.jobs.map((j) => (j.id === id ? { ...j, ...patch } : j)) }));
       return;
     }
     set((s) => ({ jobs: s.jobs.map((j) => (j.id === id ? { ...j, ...patch } : j)) }));
@@ -831,6 +889,7 @@ export const actions = {
       apiMutate(() =>
         status === "closed" ? api.jobs.close(Number(id)) : api.jobs.reopen(Number(id)),
       );
+      set((s) => ({ jobs: s.jobs.map((j) => (j.id === id ? { ...j, status } : j)) }));
       return;
     }
     set((s) => ({ jobs: s.jobs.map((j) => (j.id === id ? { ...j, status } : j)) }));
@@ -846,6 +905,13 @@ export const actions = {
   // aptitude tests
   createTest: (t: Omit<AptitudeTest, "id" | "createdOn" | "company" | "open">) => {
     if (isApiMode()) {
+      const company = getState().company;
+      const status =
+        getState().companies.find((c) => c.name === company.name)?.status ?? company.status;
+      if (status !== "Approved") {
+        toast.error("Your company must be approved before creating tests.");
+        return;
+      }
       apiMutate(() =>
         api.tests.create({
           title: t.title,
@@ -954,6 +1020,7 @@ export const actions = {
           }
         }
         toast.error(errorMessage(e));
+        void refreshFromApi();
         return null;
       }
     }
@@ -1039,14 +1106,6 @@ export const actions = {
       audit: [audit("Placement Cell", `Created ${d.kind.toLowerCase()} “${d.title}”`), ...s.audit],
     }));
   },
-  setAttendance: (id: string, attended: number) => {
-    if (isApiMode()) return;
-    set((s) => ({
-      drives: s.drives.map((d) =>
-        d.id === id ? { ...d, attended: Math.max(0, Math.min(d.registered, attended)) } : d,
-      ),
-    }));
-  },
   markAttendance: (id: string, studentId: string, attended: boolean) => {
     if (isApiMode()) {
       const [kind, rawId] = id.split(":");
@@ -1075,9 +1134,20 @@ export const actions = {
     if (isApiMode()) {
       const [kind, rawId] = id.split(":");
       const n = Number(rawId);
+      const d = getState().drives.find((x) => x.id === id);
+      if (d && (getState().registeredDriveIds.includes(id) || d.registered >= d.capacity)) return;
       apiMutate(() =>
         kind === "fair" ? api.placement.registerFair(n) : api.placement.registerDrive(n),
       );
+      set((s) => {
+        if (s.registeredDriveIds.includes(id)) return {};
+        const drv = s.drives.find((x) => x.id === id);
+        if (!drv || drv.registered >= drv.capacity) return {};
+        return {
+          registeredDriveIds: [...s.registeredDriveIds, id],
+          drives: s.drives.map((x) => (x.id === id ? { ...x, registered: x.registered + 1 } : x)),
+        };
+      });
       return;
     }
     set((s) => {
@@ -1098,8 +1168,19 @@ export const actions = {
     if (isApiMode()) {
       const [kind, rawId] = id.split(":");
       const n = Number(rawId);
+      if (!getState().registeredDriveIds.includes(id)) return;
       apiMutate(() =>
         kind === "fair" ? api.placement.unregisterFair(n) : api.placement.unregisterDrive(n),
+      );
+      set((s) =>
+        s.registeredDriveIds.includes(id)
+          ? {
+              registeredDriveIds: s.registeredDriveIds.filter((x) => x !== id),
+              drives: s.drives.map((x) =>
+                x.id === id ? { ...x, registered: Math.max(0, x.registered - 1) } : x,
+              ),
+            }
+          : {},
       );
       return;
     }
@@ -1138,6 +1219,15 @@ export const actions = {
         toast.error("Recruiter accounts are tied to a company and cannot change role.");
         return;
       }
+      const u = getState().users.find((x) => x.id === id);
+      if (
+        u?.role === "admin" &&
+        role !== "admin" &&
+        getState().users.filter((x) => x.role === "admin" && x.active).length <= 1
+      ) {
+        toast.error("Cannot remove the last admin.");
+        return;
+      }
       apiMutate(() => api.admin.setUserRole(Number(id), role));
       return;
     }
@@ -1159,7 +1249,18 @@ export const actions = {
     if (isApiMode()) {
       const u = getState().users.find((x) => x.id === id);
       if (!u) return;
+      if (
+        u.role === "admin" &&
+        u.active &&
+        getState().users.filter((x) => x.role === "admin" && x.active).length <= 1
+      ) {
+        toast.error("Cannot suspend the last admin.");
+        return;
+      }
       apiMutate(() => api.admin.setUserStatus(Number(id), u.active ? "suspended" : "active"));
+      set((s) => ({
+        users: s.users.map((x) => (x.id === id ? { ...x, active: !x.active } : x)),
+      }));
       return;
     }
     set((s) => {
@@ -1192,7 +1293,10 @@ export const actions = {
           toast.success(`Account created. Temporary password: ${password}`);
           return refreshFromApi();
         })
-        .catch((e) => toast.error(errorMessage(e)));
+        .catch((e) => {
+          toast.error(errorMessage(e));
+          void refreshFromApi();
+        });
       return;
     }
     set((s) => ({
@@ -1203,9 +1307,14 @@ export const actions = {
   setCompanyStatus: (id: string, status: CompanyRequest["status"]) => {
     if (isApiMode()) {
       if (status === "Pending") return;
+      const c = getState().companies.find((x) => x.id === id);
       apiMutate(() =>
         api.admin.verifyCompany(Number(id), status.toLowerCase() as "approved" | "rejected"),
       );
+      set((s) => ({
+        companies: s.companies.map((x) => (x.id === id ? { ...x, status } : x)),
+        company: s.company.name === c?.name ? { ...s.company, status } : s.company,
+      }));
       return;
     }
     set((s) => {
