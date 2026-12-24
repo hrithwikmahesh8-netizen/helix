@@ -236,9 +236,8 @@ export async function apiRegister(payload: Record<string, unknown>) {
 }
 
 function apiMutate(task: () => Promise<unknown>) {
-  // Capture the state before the caller's optimistic update. On failure we
-  // restore this snapshot so a dead server cannot leave stale state and the
-  // session is never cleared by a failed refresh.
+  // Snapshot before the caller's optimistic update, so a failed request can undo it
+  // without calling refreshFromApi (which signs the user out when the server is down).
   const prev = state;
   void task()
     .then(() => refreshFromApi())
