@@ -39,4 +39,6 @@ export const config = {
     maxBytes: Number(env.MAX_UPLOAD_MB || 5) * 1024 * 1024,
   },
   seedPassword: env.SEED_DEMO_PASSWORD || "Demo@12345",
+  // Scales every API rate limit. The E2E web server sets this so the whole suite can run in one pass.
+  rateLimitMultiplier: Math.max(1, Number(env.RATE_LIMIT_MULTIPLIER) || 1),
 };

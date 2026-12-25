@@ -123,6 +123,16 @@ test("cross-role: HR shortlists an applicant and the student sees the updated st
   const appRow = studentPage.locator("li").filter({ hasText: jobTitle });
   await expect(appRow.getByText(/shortlisted/i)).toBeVisible({ timeout: 15_000 });
 
+  // --- The status change also produces a notification for the student ---
+  await studentPage.goto("/notifications");
+  await studentPage.waitForLoadState("networkidle");
+  await expect(studentPage.getByText(/application shortlisted/i).first()).toBeVisible({
+    timeout: 15_000,
+  });
+  await expect(studentPage.getByText(new RegExp(jobTitle)).first()).toBeVisible({
+    timeout: 15_000,
+  });
+
   // --- Cleanup so the spec stays idempotent ---
   const cookies2 = await studentCtx.cookies();
   const csrf2 = cookies2.find((c) => c.name === "helix_csrf")?.value;

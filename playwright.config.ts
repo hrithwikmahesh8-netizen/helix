@@ -19,7 +19,8 @@ export default defineConfig({
       cwd: "./apps/api",
       reuseExistingServer: true,
       timeout: 120_000,
-      env: { PORT: "4000" },
+      // Raise the API rate limits so many spec files can share one fresh server.
+      env: { PORT: "4000", RATE_LIMIT_MULTIPLIER: "20" },
     },
     {
       command: "npm run dev",

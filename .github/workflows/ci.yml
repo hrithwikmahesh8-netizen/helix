@@ -115,6 +115,13 @@ jobs:
             npx playwright test "$spec"
             echo "::endgroup::"
           done
+      - name: Run UI accessibility and responsive E2E
+        run: |
+          for spec in e2e/ui-*.spec.ts; do
+            echo "::group::$spec"
+            npx playwright test "$spec"
+            echo "::endgroup::"
+          done
       - uses: actions/upload-artifact@v4
         if: failure()
         with:

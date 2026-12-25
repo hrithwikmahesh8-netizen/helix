@@ -46,7 +46,7 @@ export function createApp() {
   const mk = (windowMs, max) =>
     rateLimit({
       windowMs,
-      max: config.isTest ? 10000 : max,
+      max: config.isTest ? 10000 : Math.round(max * config.rateLimitMultiplier),
       standardHeaders: true,
       legacyHeaders: false,
       message: { success: false, error: "Too many requests, please try again later" },

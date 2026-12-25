@@ -1,0 +1,98 @@
+{
+  "generatedAt": "2026-12-25T10:53:58.659Z",
+  "baseUrl": "http://127.0.0.1:8080",
+  "apiUrl": "http://127.0.0.1:4000/api",
+  "rounds": 3,
+  "pageLoads": [
+    {
+      "route": "/student",
+      "avgMs": 1128,
+      "minMs": 889,
+      "maxMs": 1602,
+      "runsMs": [
+        1602,
+        889,
+        892
+      ]
+    },
+    {
+      "route": "/student/jobs",
+      "avgMs": 1079,
+      "minMs": 1008,
+      "maxMs": 1178,
+      "runsMs": [
+        1178,
+        1008,
+        1050
+      ]
+    },
+    {
+      "route": "/student/resume",
+      "avgMs": 884,
+      "minMs": 855,
+      "maxMs": 935,
+      "runsMs": [
+        935,
+        855,
+        862
+      ]
+    },
+    {
+      "route": "/notifications",
+      "avgMs": 743,
+      "minMs": 712,
+      "maxMs": 765,
+      "runsMs": [
+        752,
+        765,
+        712
+      ]
+    }
+  ],
+  "apiRequests": [
+    {
+      "endpoint": "/api/health",
+      "avgMs": 12,
+      "minMs": 7,
+      "maxMs": 21,
+      "runsMs": [
+        21,
+        7,
+        7
+      ]
+    },
+    {
+      "endpoint": "/api/jobs",
+      "avgMs": 11,
+      "minMs": 10,
+      "maxMs": 14,
+      "runsMs": [
+        14,
+        10,
+        10
+      ]
+    },
+    {
+      "endpoint": "/api/applications/mine",
+      "avgMs": 6,
+      "minMs": 5,
+      "maxMs": 6,
+      "runsMs": [
+        5,
+        6,
+        6
+      ]
+    },
+    {
+      "endpoint": "/api/notifications",
+      "avgMs": 6,
+      "minMs": 5,
+      "maxMs": 7,
+      "runsMs": [
+        6,
+        7,
+        5
+      ]
+    }
+  ]
+}

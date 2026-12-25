@@ -15,7 +15,8 @@
     "api:dev": "npm --prefix apps/api run dev",
     "api:test": "npm --prefix apps/api test",
     "api:db:init": "npm --prefix apps/api run db:init",
-    "api:db:seed": "npm --prefix apps/api run db:seed"
+    "api:db:seed": "npm --prefix apps/api run db:seed",
+    "perf:baseline": "node scripts/perf-baseline.mjs"
   },
   "overrides": {
     "rolldown": "~1.5.0"
