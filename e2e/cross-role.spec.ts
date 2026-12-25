@@ -22,18 +22,34 @@ test("cross-role: student applies and the owning HR sees the applicant", async (
   await studentPage.waitForLoadState("networkidle");
   const cards = studentPage.getByRole("button", { name: /match/i });
   await expect(cards.first()).toBeVisible({ timeout: 10_000 });
-  await cards.first().click();
 
+  // Pick the first card the student can apply to (seeded data has applied jobs).
   const applyButton = studentPage.getByRole("button", { name: /apply now/i });
-  await expect(applyButton).toBeVisible({ timeout: 15_000 });
+  let picked = false;
+  for (let i = 0; i < (await cards.count()); i++) {
+    await cards.nth(i).click();
+    picked = await applyButton
+      .waitFor({ state: "visible", timeout: 1_500 })
+      .then(() => true)
+      .catch(() => false);
+    if (picked) break;
+  }
+  expect(picked, "no open job that the student can apply to").toBeTruthy();
   await applyButton.click();
 
   const confirm = studentPage.getByRole("button", { name: /send application/i });
   await expect(confirm).toBeVisible({ timeout: 10_000 });
+  const applyPromise = studentPage.waitForResponse(
+    (resp) => resp.url().includes("/applications") && resp.request().method() === "POST",
+  );
   await confirm.click();
+  const applyRes = await applyPromise;
+  const createdId = (await applyRes.json())?.data?.applicationId;
+  expect(createdId).toBeTruthy();
   await expect(studentPage.getByText(/application sent/i)).toBeVisible({ timeout: 10_000 });
+  await studentPage.waitForLoadState("networkidle");
 
-  // Figure out which job/company the application landed on.
+  // Find the application that was just created, and its job and company.
   const studentCookies = await studentCtx.cookies();
   const studentCsrf = studentCookies.find((c) => c.name === "helix_csrf")?.value;
   const studentHeaders = studentCsrf ? { "X-CSRF-Token": studentCsrf } : {};
@@ -42,9 +58,10 @@ test("cross-role: student applies and the owning HR sees the applicant", async (
   });
   const mineBody = await mineRes.json();
   const apps = mineBody?.data?.applications ?? [];
-  expect(apps.length).toBeGreaterThan(0);
-  const applicationId = apps[0].id;
-  const jobId = apps[0].jobId;
+  const application = apps.find((a: { id: number }) => a.id === createdId);
+  expect(application, `application ${createdId} not found in /applications/mine`).toBeTruthy();
+  const applicationId = application.id;
+  const jobId = application.jobId;
 
   const jobRes = await studentPage.request.get(`http://127.0.0.1:4000/api/jobs/${jobId}`, {
     headers: studentHeaders,

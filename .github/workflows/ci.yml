@@ -99,11 +99,22 @@ jobs:
       - name: Prepare database
         working-directory: apps/api
         run: npm run db:seed
-      # Two runs: each starts a fresh API server, so the login rate limit (20 per 15 min) never fills.
+      # One Playwright run per spec file: each run starts a fresh API server, so the API
+      # rate limits (300 requests/min, 20 logins per 15 min) reset for every file.
       - name: Run cross-role E2E
-        run: npx playwright test e2e/cross-role*.spec.ts
+        run: |
+          for spec in e2e/cross-role*.spec.ts; do
+            echo "::group::$spec"
+            npx playwright test "$spec"
+            echo "::endgroup::"
+          done
       - name: Run API store-action E2E
-        run: npx playwright test e2e/api-store-actions-*.spec.ts
+        run: |
+          for spec in e2e/api-store-actions-*.spec.ts; do
+            echo "::group::$spec"
+            npx playwright test "$spec"
+            echo "::endgroup::"
+          done
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
