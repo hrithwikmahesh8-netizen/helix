@@ -120,7 +120,8 @@ test("cross-role: HR shortlists an applicant and the student sees the updated st
 
   await studentPage.goto("/student/applications");
   await studentPage.waitForLoadState("networkidle");
-  await expect(studentPage.getByText(/shortlisted/i)).toBeVisible({ timeout: 15_000 });
+  const appRow = studentPage.locator("li").filter({ hasText: jobTitle });
+  await expect(appRow.getByText(/shortlisted/i)).toBeVisible({ timeout: 15_000 });
 
   // --- Cleanup so the spec stays idempotent ---
   const cookies2 = await studentCtx.cookies();
