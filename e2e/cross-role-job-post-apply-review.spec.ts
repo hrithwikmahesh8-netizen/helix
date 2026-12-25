@@ -29,7 +29,9 @@ test("cross-role: HR posts a vacancy, student applies, recruiter reviews", async
   await dialog.getByLabel("Title").fill(jobTitle);
   await dialog.getByLabel("Location").fill("Remote");
   await dialog.getByLabel("Required skills (comma separated)").fill("React, JavaScript");
-  await dialog.getByLabel("Description").fill("E2E cross-role test vacancy for apply and review flow.");
+  await dialog
+    .getByLabel("Description")
+    .fill("E2E cross-role test vacancy for apply and review flow.");
   await dialog.getByLabel("Openings").fill("1");
   await dialog.getByLabel("Deadline").fill(deadline);
   await dialog.getByLabel("Eligible batches").fill("2026");
@@ -97,7 +99,9 @@ test("cross-role: HR posts a vacancy, student applies, recruiter reviews", async
   const studentCsrf = studentCookies.find((c) => c.name === "helix_csrf")?.value;
   const studentHeaders = studentCsrf ? { "X-CSRF-Token": studentCsrf } : {};
   if (applicationId) {
-    await studentPage.request.delete(`${API}/applications/${applicationId}`, { headers: studentHeaders });
+    await studentPage.request.delete(`${API}/applications/${applicationId}`, {
+      headers: studentHeaders,
+    });
   }
 
   const hrCookies = await hrCtx.cookies();

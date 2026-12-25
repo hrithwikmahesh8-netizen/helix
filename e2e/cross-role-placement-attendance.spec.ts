@@ -55,7 +55,10 @@ test("cross-role: placement marks attendance for a registered student", async ({
   const driveCard = studentPage.locator("section").filter({ hasText: driveTitle }).first();
   await expect(driveCard).toBeVisible({ timeout: 15_000 });
   const registerPromise = studentPage.waitForResponse(
-    (resp) => resp.url().includes("/placement/drives/") && resp.url().includes("/register") && resp.request().method() === "POST",
+    (resp) =>
+      resp.url().includes("/placement/drives/") &&
+      resp.url().includes("/register") &&
+      resp.request().method() === "POST",
   );
   await driveCard.getByRole("button", { name: "Register" }).click();
   await registerPromise;
@@ -86,12 +89,14 @@ test("cross-role: placement marks attendance for a registered student", async ({
   await placementPage.reload();
   await placementPage.waitForLoadState("networkidle");
 
-  const placementDrivePanel = placementPage.locator("section").filter({ hasText: driveTitle }).first();
+  const placementDrivePanel = placementPage
+    .locator("section")
+    .filter({ hasText: driveTitle })
+    .first();
   await expect(placementDrivePanel).toBeVisible({ timeout: 15_000 });
 
   const attendancePromise = placementPage.waitForResponse(
-    (resp) =>
-      resp.url().includes("/registrations/") && resp.request().method() === "PATCH",
+    (resp) => resp.url().includes("/registrations/") && resp.request().method() === "PATCH",
   );
   const checkbox = placementDrivePanel.locator("input[type='checkbox']").first();
   await expect(checkbox).toBeVisible({ timeout: 15_000 });

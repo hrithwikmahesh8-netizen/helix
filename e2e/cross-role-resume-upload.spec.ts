@@ -59,7 +59,7 @@ test("cross-role: student uploads a DOCX resume in the browser and the API store
   expect(resumes.length).toBe(countBefore + 1);
   const stored = resumes.find((r: { id: number }) => r.id === resumeId) as
     { id: number; status: string; atsScore: number } | undefined;
-  expect(stored, `resume ${resumeId} missing from /resumes`).toBeTruthy();
+  if (!stored) throw new Error(`resume ${resumeId} missing from /resumes`);
   expect(stored.status).toBe("ok");
   expect(typeof stored.atsScore).toBe("number");
 

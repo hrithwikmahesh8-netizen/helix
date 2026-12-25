@@ -110,8 +110,7 @@ test("API mode: HR closes/reopens a job, shortlists a candidate, and the student
   await expect(appRow.getByText(/shortlisted/i)).toBeVisible({ timeout: 10_000 });
 
   const withdrawPromise = studentPage.waitForResponse(
-    (resp) =>
-      resp.url().includes("/applications/") && resp.request().method() === "DELETE",
+    (resp) => resp.url().includes("/applications/") && resp.request().method() === "DELETE",
   );
   await appRow.getByRole("button", { name: "Withdraw" }).click();
   await studentPage.getByRole("alertdialog").getByRole("button", { name: "Withdraw" }).click();

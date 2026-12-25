@@ -10,6 +10,16 @@ const COMPANY_NAME = "Zenith Robotics (Demo)";
 const RESULT_VALUE = "offered";
 const PACKAGE_LPA = 12.5;
 
+type Student = { id: number; email: string };
+type Company = { id: number; name: string };
+type PlacementResult = {
+  id: number;
+  studentId: number;
+  companyId: number;
+  result: string;
+  packageLpa: number;
+};
+
 test("cross-role: placement records a result and the student is notified", async ({ browser }) => {
   // --- Placement logs in ---
   const placementCtx = await browser.newContext();
@@ -29,20 +39,20 @@ test("cross-role: placement records a result and the student is notified", async
   // Resolve the student and an approved company by name.
   const studentsRes = await placementPage.request.get(`${API}/placement/students`, { headers });
   const studentsBody = await studentsRes.json();
-  const students = studentsBody.data?.students ?? [];
-  const student = students.find((s: any) => s.email === STUDENT_EMAIL);
-  expect(student).toBeTruthy();
+  const students = (studentsBody.data?.students ?? []) as Student[];
+  const student = students.find((s) => s.email === STUDENT_EMAIL);
+  if (!student) throw new Error(`student ${STUDENT_EMAIL} not found`);
 
   const companiesRes = await placementPage.request.get(`${API}/placement/companies`, { headers });
   const companiesBody = await companiesRes.json();
-  const companies = companiesBody.data?.companies ?? [];
-  const company = companies.find((c: any) => c.name === COMPANY_NAME);
-  expect(company).toBeTruthy();
+  const companies = (companiesBody.data?.companies ?? []) as Company[];
+  const company = companies.find((c) => c.name === COMPANY_NAME);
+  if (!company) throw new Error(`company ${COMPANY_NAME} not found`);
 
   // Pre-cleanup: remove any leftover result for this student/company pair.
   const preResultsRes = await placementPage.request.get(`${API}/placement/results`, { headers });
   const preResultsBody = await preResultsRes.json();
-  const preResults = preResultsBody.data?.results ?? [];
+  const preResults = (preResultsBody.data?.results ?? []) as PlacementResult[];
   for (const r of preResults) {
     if (r.studentId === student.id && r.companyId === company.id) {
       await placementPage.request.delete(`${API}/placement/results/${r.id}`, { headers });
@@ -66,11 +76,11 @@ test("cross-role: placement records a result and the student is notified", async
   // --- Verify the result shows up in the placement results list ---
   const afterResultsRes = await placementPage.request.get(`${API}/placement/results`, { headers });
   const afterResultsBody = await afterResultsRes.json();
-  const afterResults = afterResultsBody.data?.results ?? [];
+  const afterResults = (afterResultsBody.data?.results ?? []) as PlacementResult[];
   const recorded = afterResults.find(
-    (r: any) => r.studentId === student.id && r.companyId === company.id,
+    (r) => r.studentId === student.id && r.companyId === company.id,
   );
-  expect(recorded).toBeTruthy();
+  if (!recorded) throw new Error("recorded result not found in /placement/results");
   expect(recorded.result).toBe(RESULT_VALUE);
   expect(Number(recorded.packageLpa)).toBe(PACKAGE_LPA);
 
@@ -95,7 +105,7 @@ test("cross-role: placement records a result and the student is notified", async
   // --- Cleanup: delete the created result ---
   const finalResultsRes = await placementPage.request.get(`${API}/placement/results`, { headers });
   const finalResultsBody = await finalResultsRes.json();
-  const finalResults = finalResultsBody.data?.results ?? [];
+  const finalResults = (finalResultsBody.data?.results ?? []) as PlacementResult[];
   for (const r of finalResults) {
     if (r.studentId === student.id && r.companyId === company.id) {
       await placementPage.request.delete(`${API}/placement/results/${r.id}`, { headers });

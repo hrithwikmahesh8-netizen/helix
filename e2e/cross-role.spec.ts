@@ -70,7 +70,7 @@ test("cross-role: student applies and the owning HR sees the applicant", async (
   const companyName = jobBody?.data?.job?.companyName as string;
   const jobTitle = jobBody?.data?.job?.title as string;
   const hrEmail = HR_BY_COMPANY[companyName];
-  expect(hrEmail, `no HR mapped for company ${companyName}`).toBeTruthy();
+  if (!hrEmail) throw new Error(`no HR mapped for company ${companyName}`);
 
   // --- HR (owner of that company) sees the applicant ---
   const hrCtx = await browser.newContext();

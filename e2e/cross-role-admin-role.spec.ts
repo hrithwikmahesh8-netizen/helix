@@ -43,7 +43,7 @@ test("cross-role: admin changes a user's role and the user sees a new workspace;
   const adminHeaders = await authHeaders(adminCtx);
 
   const dev = await findUser(adminPage, adminHeaders);
-  expect(dev, `seed user ${TARGET_EMAIL} not found`).toBeTruthy();
+  if (!dev) throw new Error(`seed user ${TARGET_EMAIL} not found`);
   expect(dev.role).toBe("student");
 
   await adminPage.goto("/admin");
@@ -79,6 +79,7 @@ test("cross-role: admin changes a user's role and the user sees a new workspace;
     await devCtx.close();
   }
   const after = await findUser(adminPage, adminHeaders);
+  if (!after) throw new Error(`seed user ${TARGET_EMAIL} not found after revert`);
   expect(after.role).toBe("student");
 
   // --- Audit log: both role changes are recorded by the admin ---

@@ -74,7 +74,7 @@ test("cross-role: HR shortlists an applicant and the student sees the updated st
   const companyName = jobBody?.data?.job?.companyName as string;
   const jobTitle = jobBody?.data?.job?.title as string;
   const hrEmail = HR_BY_COMPANY[companyName];
-  expect(hrEmail, `no HR mapped for company ${companyName}`).toBeTruthy();
+  if (!hrEmail) throw new Error(`no HR mapped for company ${companyName}`);
 
   // --- HR shortlists the applicant ---
   const hrCtx = await browser.newContext();

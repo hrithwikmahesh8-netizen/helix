@@ -126,7 +126,9 @@ test("API mode: student registers/unregisters a drive and marks its notification
   );
   await notif.getByRole("button", { name: "Mark read" }).click();
   expect((await readPromise).ok()).toBeTruthy();
-  await expect(notif.getByRole("button", { name: "Mark read" })).toHaveCount(0, { timeout: 10_000 });
+  await expect(notif.getByRole("button", { name: "Mark read" })).toHaveCount(0, {
+    timeout: 10_000,
+  });
 
   // --- Student unregisters from the drive ---
   await studentPage.goto("/student/events");

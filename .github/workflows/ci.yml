@@ -96,6 +96,11 @@ jobs:
       - run: npm ci
         working-directory: apps/api
       - run: npx playwright install --with-deps chromium
+      # Catch lint and type errors in the E2E specs, scripts and Playwright config before the run.
+      - name: Lint E2E specs and scripts
+        run: npx eslint e2e scripts playwright.config.ts
+      - name: Typecheck E2E specs and scripts
+        run: npx tsc --noEmit
       - name: Prepare database
         working-directory: apps/api
         run: npm run db:seed

@@ -3,6 +3,8 @@ import { test, expect } from "@playwright/test";
 const API = "http://127.0.0.1:4000/api";
 const PW = "Demo@12345";
 
+type Company = { id: number; name: string };
+
 test("cross-role: admin approves a company and the recruiter can log in", async ({ browser }) => {
   // --- Admin logs in and reverts the demo company to a rejected state first,
   //     so the approval flow is repeatable even if a previous run left it approved.
@@ -21,8 +23,8 @@ test("cross-role: admin approves a company and the recruiter can log in", async 
   const headers0 = csrf0 ? { "X-CSRF-Token": csrf0 } : {};
   const compRes0 = await adminPage.request.get(`${API}/admin/companies`, { headers: headers0 });
   const compBody0 = await compRes0.json();
-  const companies0 = compBody0?.companies ?? compBody0?.data?.companies ?? [];
-  const pendingCo0 = companies0.find((c: any) => c.name === "PendingCo Labs (Demo)");
+  const companies0 = (compBody0?.companies ?? compBody0?.data?.companies ?? []) as Company[];
+  const pendingCo0 = companies0.find((c) => c.name === "PendingCo Labs (Demo)");
   if (pendingCo0) {
     await adminPage.request.patch(`${API}/admin/companies/${pendingCo0.id}/verification`, {
       headers: headers0,
@@ -35,7 +37,10 @@ test("cross-role: admin approves a company and the recruiter can log in", async 
   await adminPage.waitForLoadState("networkidle");
   await adminPage.getByRole("tab", { name: /company approvals/i }).click();
 
-  const companyPanel = adminPage.locator("div").filter({ hasText: "PendingCo Labs (Demo)" }).first();
+  const companyPanel = adminPage
+    .locator("div")
+    .filter({ hasText: "PendingCo Labs (Demo)" })
+    .first();
   await expect(companyPanel).toBeVisible({ timeout: 10_000 });
 
   const approvePromise = adminPage.waitForResponse(
@@ -68,8 +73,8 @@ test("cross-role: admin approves a company and the recruiter can log in", async 
   const headers2 = csrf2 ? { "X-CSRF-Token": csrf2 } : {};
   const compRes2 = await adminPage.request.get(`${API}/admin/companies`, { headers: headers2 });
   const compBody2 = await compRes2.json();
-  const companies2 = compBody2?.companies ?? compBody2?.data?.companies ?? [];
-  const pendingCo2 = companies2.find((c: any) => c.name === "PendingCo Labs (Demo)");
+  const companies2 = (compBody2?.companies ?? compBody2?.data?.companies ?? []) as Company[];
+  const pendingCo2 = companies2.find((c) => c.name === "PendingCo Labs (Demo)");
   if (pendingCo2) {
     await adminPage.request.patch(`${API}/admin/companies/${pendingCo2.id}/verification`, {
       headers: headers2,
