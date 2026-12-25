@@ -1,98 +1,55 @@
 {
-  "generatedAt": "2026-12-25T10:53:58.659Z",
-  "baseUrl": "http://127.0.0.1:8080",
-  "apiUrl": "http://127.0.0.1:4000/api",
-  "rounds": 3,
+  "generatedAt": "2026-12-25T15:13:31.736Z",
   "pageLoads": [
     {
       "route": "/student",
-      "avgMs": 1128,
-      "minMs": 889,
-      "maxMs": 1602,
-      "runsMs": [
-        1602,
-        889,
-        892
-      ]
+      "avgMs": 1367,
+      "minMs": 898,
+      "maxMs": 2266
     },
     {
       "route": "/student/jobs",
-      "avgMs": 1079,
-      "minMs": 1008,
-      "maxMs": 1178,
-      "runsMs": [
-        1178,
-        1008,
-        1050
-      ]
+      "avgMs": 1361,
+      "minMs": 953,
+      "maxMs": 2165
     },
     {
       "route": "/student/resume",
-      "avgMs": 884,
-      "minMs": 855,
-      "maxMs": 935,
-      "runsMs": [
-        935,
-        855,
-        862
-      ]
+      "avgMs": 1465,
+      "minMs": 906,
+      "maxMs": 2558
     },
     {
       "route": "/notifications",
-      "avgMs": 743,
-      "minMs": 712,
-      "maxMs": 765,
-      "runsMs": [
-        752,
-        765,
-        712
-      ]
+      "avgMs": 861,
+      "minMs": 778,
+      "maxMs": 1010
     }
   ],
   "apiRequests": [
     {
       "endpoint": "/api/health",
-      "avgMs": 12,
-      "minMs": 7,
-      "maxMs": 21,
-      "runsMs": [
-        21,
-        7,
-        7
-      ]
+      "avgMs": 14,
+      "minMs": 6,
+      "maxMs": 29
     },
     {
       "endpoint": "/api/jobs",
-      "avgMs": 11,
-      "minMs": 10,
-      "maxMs": 14,
-      "runsMs": [
-        14,
-        10,
-        10
-      ]
+      "avgMs": 10,
+      "minMs": 9,
+      "maxMs": 12
     },
     {
       "endpoint": "/api/applications/mine",
       "avgMs": 6,
-      "minMs": 5,
-      "maxMs": 6,
-      "runsMs": [
-        5,
-        6,
-        6
-      ]
+      "minMs": 6,
+      "maxMs": 6
     },
     {
       "endpoint": "/api/notifications",
-      "avgMs": 6,
-      "minMs": 5,
-      "maxMs": 7,
-      "runsMs": [
-        6,
-        7,
-        5
-      ]
+      "avgMs": 7,
+      "minMs": 6,
+      "maxMs": 7
     }
   ]
 }
