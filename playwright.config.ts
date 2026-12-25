@@ -19,7 +19,7 @@ export default defineConfig({
       cwd: "./apps/api",
       reuseExistingServer: true,
       timeout: 120_000,
-      // Raise the API rate limits so many spec files can share one fresh server.
+      // Raise the API rate limits so the whole suite can run in one pass on one server.
       env: { PORT: "4000", RATE_LIMIT_MULTIPLIER: "20" },
     },
     {

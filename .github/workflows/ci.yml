@@ -99,29 +99,10 @@ jobs:
       - name: Prepare database
         working-directory: apps/api
         run: npm run db:seed
-      # One Playwright run per spec file: each run starts a fresh API server, so the API
-      # rate limits (300 requests/min, 20 logins per 15 min) reset for every file.
-      - name: Run cross-role E2E
-        run: |
-          for spec in e2e/cross-role*.spec.ts; do
-            echo "::group::$spec"
-            npx playwright test "$spec"
-            echo "::endgroup::"
-          done
-      - name: Run API store-action E2E
-        run: |
-          for spec in e2e/api-store-actions-*.spec.ts; do
-            echo "::group::$spec"
-            npx playwright test "$spec"
-            echo "::endgroup::"
-          done
-      - name: Run UI accessibility and responsive E2E
-        run: |
-          for spec in e2e/ui-*.spec.ts; do
-            echo "::group::$spec"
-            npx playwright test "$spec"
-            echo "::endgroup::"
-          done
+      # One pass over all specs. playwright.config.ts sets RATE_LIMIT_MULTIPLIER for the
+      # API web server, so the rate limits do not trip when the whole suite shares one server.
+      - name: Run Playwright E2E
+        run: npx playwright test
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
